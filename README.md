@@ -1,398 +1,254 @@
-# 证据充分性认证：面向多模态检索增强生成的选择性回答
+# Evidence Sufficiency Certification for Selective Answering in Multimodal Retrieval-Augmented Generation
 
-**补充材料：第 5 章完整讨论与补充实验**
+**Supplementary material: full discussion of Section 5 and supplementary experiments**
 
-> 本仓库提供论文第 5 章的完整讨论（正文因篇幅限制压缩为一段），
-> 以及七组补充实验（E1–E6）的脚本、原始结果与说明，并保留了正文因篇幅删去的方法章节与附录全文。
+> English | [简体中文](README.zh.md)
 
-**论文作者**：李智超（山东大学 威海 信息化工作办公室）、李振（山东大学 数智化支撑研究院，通信作者）、王宁（联通（天津）产业互联网有限公司）、刘杰（联通（天津）产业互联网有限公司）
+This repository provides the full discussion of Section 5 of the paper (condensed to a single paragraph in the main text), the seven groups of supplementary experiments (E1–E6), with their scripts, raw results and notes, and the method sections and appendix that were removed from the main text for length.
 
-**Authors**: Zhichao Li, Zhen Li (corresponding author), Ning Wang, Jie Liu
-
----
-
-## 目录
-
-- [第 5 章 完整讨论](#第-5-章-完整讨论)
-- [从正文移出的方法章节](#从正文移出的方法章节)
-- [补充实验概览](#补充实验概览)
-- [E1 LLM 裁判基线](#e1-llm-裁判基线)
-- [E2 学习式聚合基线](#e2-学习式聚合基线)
-- [E3 独立划分下的保证验证](#e3-独立划分下的保证验证)
-- [E4 第二个基础模型复现](#e4-第二个基础模型复现)
-- [E5 按证据覆盖分层的准确率与置信度](#e5-按证据覆盖分层)
-- [E6 γ 离散取值的并列处理](#e6-γ-离散取值的并列处理)
-- [复现说明](#复现说明)
-- [附录（正文已移出）](#附录正文已移出)
+**Authors**: Zhichao Li (Informationization Office, Shandong University (Weihai)), Zhen Li (Digital Intelligence Support Research Institute, Shandong University, corresponding author), Ning Wang (China Unicom (Tianjin) Industrial Internet Co., Ltd.), Jie Liu (China Unicom (Tianjin) Industrial Internet Co., Ltd.)
 
 ---
 
-# 5 结论
+## Contents
 
-## 5.1 结果讨论
-
-本文方法的覆盖率优势来自一个具体机制，而不是调参。三个基线的共同点是分数都由全集上的一个统计量构成，即最大概率 0.670、负熵 0.674、概率间隔 0.660，三者对同一组证据给出的排序几乎一致。这类分数衡量的是“模型对全集答案有多确定”，而模型在证据不足时同样会给出高置信度的答案。图 12(b) 就是现成例证：一组图里只有单张支撑，全集概率 0.837，与多图一致支撑的 0.90 几乎同档，答案却是错的。
-
-μ 与 γ 之所以能把这两类分开，是因为它们不读全集的输出，而读全集之外的十个视图。留一视图回答“缺少任何一张，结论是否还站得住”，单图视图回答“单独一张能不能推出同一个答案”。前者区分“答案由脆弱的边缘证据撑着”与“由多张图共同支撑”，后者区分冗余支撑与组合效应。这两类信息在全集分布里被平均掉了，只有把证据集合拆开重跑才能看到。
-
-图 10 的脊线密度给出这一机制的量化形态。全集一行答对与答错的中位数分别是 0.64 与 0.50，重叠明显；留一均值一行是 0.57 与 0.44，分离度提高但幅度有限。真正把两类拉开的是分布下尾的形态差异，答错样本在留一均值上有一条拖到 0.2 以下的长尾，μ 的全局最小值实测为 −0.45。γ 的贡献方式不同，它提供的是一个六档离散标签，答对样本的均值 0.644、中位数 0.6，答错样本是 0.463 与 0.4。两个信号一连续一离散，秩相关 0.52，合成后 AUC 从 μ 单独的 0.659、γ 单独的 0.667 提到 0.691。
-
-4.4.2 节的消融给出更直接的证据。只用一个分量时覆盖率从 0.400 降到 0.350；等权比最优的非等权组合高 0.004，后者按 2:1 配权，差距在折间波动 0.031 之内，1:2 则降到 0.379。两分量确实互补，权重不需要学习：在只有几百条校准样本的场景里，学习权重带来的方差不值得。
-
-三个负结果与预期相反，值得单独反思。KL 幅度、无关图对照、留一翻转率的 AUC 分别是 0.457、0.432、0.405，全部低于随机，推翻了“证据让模型改变得越多，答案越可信”这一直觉。合理的解释是模型被误导时的分布偏移比被正确引导时更大：正确证据往往只是把本就不确定的分布轻微推向正确方向，误导性证据则会把分布猛烈地推向错误选项。这与 4.2 节的覆盖率结构一致，44.12% 的查询零覆盖，最容易被无关或误导性的检索图带偏。
-
-保留率 ρ 的失效机制不同。它的 AUC 0.521，接近随机，与最大概率的秩相关只有 −0.07，中位数 0.88，说明绝大多数样本的比值聚集在 1 附近，剩余变化基本是噪声。分子分母同受模型整体置信水平支配，比值把与正确性相关的部分抵消掉了。保留这个负结果而不是删掉它，是因为它说明了一件事：**幅度上的保留不等于判别上的稳定**，前者的构造看起来很像后者，但两者的统计性质完全不同。
-
-有限样本保证的实测表现需要如实交代。本文在 α=0.45 时有 1 个折的实测风险超过目标值，最大概率在 α=0.40 与 0.45 各有 1 折超出，概率间隔在 α=0.45 有 1 折，负熵四个水平都没有。δ=0.10 允许的违背概率是 10%，5 折中最多 0.5 折，1 折仍然偏高。推导本身没有错，代价来自交叉拟合：同一批数据既作校准又作测试，折与折之间的样本不独立，式 (19) 的并界在独立样本上成立，在交叉拟合下会低估真实条件风险、使保证的有效性被高估。表 1 的 bootstrap 区间与 4.6.3 节的重采样都不是独立验证，后者显示校准集与测试集随机且不重叠时，n≤400 的违反率全为 0，只有 n=800 时略高于零，但 n≤200 时覆盖率的折间标准差已与均值同量级。严格的验证需要一个完全独立的测试集。4.9 节补上了这一环：在全量 1353 条上做 200 次随机不重叠划分（600 校准、753 测试），四个 α 下的违背率落在 0 到 0.5% 之间，Clopper-Pearson 95% 上界最高 2.8%，均明显低于 δ=0.10。这说明推导与实现都没有问题；4.4.1 节那一折违背应读作交叉拟合下被打了折扣的观察。同一组实验也暴露出一个此前未被强调的依赖：覆盖率对校准规模敏感，n_cal 从 200 增到 1000 时 α=0.40 的覆盖率从 0.114 升到 0.396，α=0.30 在 n_cal=600 时有 73.5% 的划分一条都不作答。
-
-## 5.2 泛化性与适用边界
-
-方法的适用前提可以压成三条。校准样本与测试样本必须可交换，这条无法从数据检验，只能靠采集协议保证；分数必须有界且阈值可由校准集确定，这条在本文的构造下成立；候选答案必须封闭，开放式生成需要把候选集换成一个搜索空间，本文没有处理。
-
-在这三条之外，还有一条实测出来的边界。**点预测准确率决定了可认证的风险下限。**4.5 节显示 k=3 时准确率降到 0.397，任何 α 低于 0.60 的认证请求都近乎无解，最大概率仅在 α=0.45 上靠极小作答题拿到 0.024；k=5 时准确率 0.498，α=0.35 的覆盖率 0.284，α=0.30 降到 0.112，α≤0.25 时所有方法都无解。这条边界是信息论意义上的。作答子集的正确率不可能超过全集正确率，若全集只有约一半的正确率，要求作答子集的错误率低于 0.35 就意味着必须挑出大部分答对的样本，而能挑出的比例受判别力限制。本文的 AUC 0.691 与三个经典置信度同处 0.66 到 0.67 的窄带，只高出 0.02，说明在这批数据上单个全集统计量已很难大幅脱离这一水平，集合级信息能补上的也只有这一截。**指望用一个后处理机制把 50% 的准确率变成“大部分查询都能以 90% 把握作答”，在统计上不成立。**
-
-方法不适用的场景因此可以写清楚：基础模型准确率接近随机时，认证机制只能给出极低的覆盖率；检索深度很小（如 k=2 或 k=3）且没有留一干预的预算时，μ 无法计算，方向性对照的近似判别力不足以支撑认证；答案空间开放、候选集不可枚举时，式 (1) 的分布构造失效。
-
-反过来，方法有扩展余地的方向也清楚。2k+2 次前向按 k 线性增长，k=20 时 42 次在长文档场景下仍可接受；我们没有实测 k>5，因为探针的干预设计固定在 5 张。跨检索器迁移也没有测。从机制上看，检索器变强会提高证据覆盖率与可认证覆盖率的上限，但 μ+γ 的判别力是否随之变化取决于错误模式是否改变，需要实验回答。
-
-## 5.3 局限性
-
-**第一，图像分辨率被大幅压缩。** 每张图的像素上限设为 256×28×28，约合 448×448，是为了让 6 图一批装入 16 GB 显存，单图视觉 token 从默认的 1000 个以上降到约 230 个。这个压缩对细粒度判别的影响是实质性的：MRAG-Bench 的多数问题需要区分同一物体的不同属性或状态，低分辨率下这些差异会丢失。这既压低了 3B 模型的准确率（0.498），也可能压低了 μ+γ 的判别力上限。缓解方向是换用视觉编码更高效的模型，或在单图视图上用更高分辨率、在全集视图上用低分辨率，用非对称预算换取关键视图的精度。
-
-**第二，只有单数据集、单模型、单检索器。** Visual-RAG-ME 的图像不可得，跨数据集验证取消；模型只用 Qwen2.5-VL-3B 一个；检索器在 MRAG-Bench 上是基准自带的，本文没有替换。三个单叠加，使结论的外部效度受限。特别是 3B 模型能力较弱，换用 7B 或更大模型后误差模式的构成会变，μ 与 γ 的相对贡献可能不同。4.10 节在 Qwen2.5-VL-7B 上前 500 条做了这一复现：合成统计量 AUC 0.7577，相对最强全集基线的优势从 3B 的 0.017 扩大到 0.035，三个负结果全部重现。
-
-**第三，交叉拟合使保证的有效性被高估。** 已在 5.1 节说明。严格做法是划出独立的校准集与测试集，我们因为全量只有 1353 条、且单条耗时 7.5 s，选择了交叉拟合以提高数据利用率。缓解方向是用更大的样本量换取独立划分，或者在交叉拟合下改用考虑折间相关的界。
-
-**第四，没有与端到端的 RAG 系统对接。** 评测止于答案分布加弃答决策，没有把弃答后的行为接进完整的问答流程，也没有测用户在看到弃答时的体验。式 (5) 的弃答代价常数 λ_ab 从未赋值，因为评测协议只关心条件风险，不关心弃答的效用损失；真实部署中这个常数需要按场景标定。
-
-**第五，子集族的裁剪没有在更大 k 上验证。** 只保留 μ 的 k+2 裁剪版会把覆盖率从 0.400 降到 0.350，相对损失 12.5%，但这一比较是在 k=5 上做的。k 增大后留一子集数量增加、μ 的估计更稳，裁剪的相对损失可能变小也可能变大，本文没有实测。
-
-## 5.4 结论
-
-本文处理的问题是，多模态 RAG 系统在检索证据不足时仍然照常作答，而现有评价方式无法把答错了与本不该答区分开。对 MRAG-Bench 1353 条查询的统计显示，前 5 张检索图完整覆盖所需证据的只有 2.29%，一张有效证据都没有的占 44.12%，系统对这一差别没有任何感知。
-
-本文把这个缺口改写成一个带约束的决策问题，即在作答子集的条件错误率不超过 α 的前提下最大化覆盖率。支撑这个改写的是一个集合级统计量，它不读全集的输出，而读把证据集合拆开重跑后得到的十个视图。留一视图上的判别间隔 μ 刻画答案在证据被削弱时是否仍然领先，单图视图上的一致率 γ 刻画答案是否由多张图共同支撑，两者标准化后等权合成，再用共形风险控制在给定 α 下选出阈值。整条链路没有可训练参数，代价是 2k+2 次前向。
-
-四条贡献与对应的实验证据如下。把逐图效用改写成集合级判据，由 4.3 节的判别力对比支撑：合成统计量 AUC 0.691，比最强的全集基线负熵 0.674 高 0.017，比逐图效用的方向性对照版本 0.432 高 0.26。KL 幅度与保留率的负结果，由 0.457 与 0.521 两个接近或低于随机的 AUC 支撑，说明充分性不能被简化为模型被推动了多大。带有限样本保证的弃答规则，由 4.4.1 节的风险—覆盖率曲线支撑：α=0.40 时覆盖率 0.400，是最强基线 0.370 的 1.08 倍，配对检验 p=0.0072；α=0.35 时优势扩大到 1.42 倍，p<10⁻¹²。实测这一条由 1353 条查询上的完整数据支撑，代价是每条 7.5 s、全量 2.8 小时。
-
-这些数字需要在正确的尺度上读。40.0% 的覆盖率意味着系统在六成查询上选择沉默，但这个沉默是有依据的：被作答的 40.0% 上准确率 67.3%，被弃答的 60.0% 上只有 38.2%。在一个本来只能答对 49.8% 的系统上，把有把握与没把握的部分分开，本身就是有用的输出。同时也要承认，在 α=0.40 这个工作点上，本文相对最大概率的覆盖率优势只有 3 个百分点，两者的 bootstrap 区间重叠，这不是一个可以宣称显著优于的结果。要求一个 3B 模型在证据只有图片、分辨率还被压缩到约 230 个视觉 token 的条件下答对更多，是不现实的；要求它说清楚自己在哪些问题上没有把握，是可行的。
-
-## 5.5 未来工作
-
-第一，把弃答接进完整的 RAG 流程。本文止于决策，没有处理弃答之后是触发二次检索、降级到纯语言模型作答，还是直接返回无法确定，这三种后续动作对应三种代价结构，会影响阈值选取。一个具体的实验设计是，在弃答样本上用以查询图为检索键的补充检索，看补充后的证据覆盖率能否救回一部分样本，以及救回的部分是否满足同一个风险约束。
-
-第二，把 μ+γ 与逐图效用串起来。4.8 节指出两者是上下游关系，我们固定 K=5，没有串。串法有两种：先用效用把候选从 10 张裁到 5 张再作判断，或反过来用判断结果校准效用排序。前者可以直接测，后者需要新的训练目标。这条路线还能回答本文没答的问题：当 K 变化时，可认证覆盖率的上限如何移动。
-
-第三，把保证从交叉拟合移到独立划分，并研究折间相关下的修正界。这需要更大的样本量，或者一个更快的打分流程。一个可行的方向是把 12 次前向合并成一次批处理前向，用不同的 attention mask 隔离各视图，把 7.5 s 压到 2 s 以内，这样 5000 条量级的独立划分就可行了。
+- [5 Conclusion](#5-conclusion)
+- [Method sections moved out of the main text](#method-sections-moved-out-of-the-main-text)
+- [Overview of the supplementary experiments](#overview-of-the-supplementary-experiments)
+- [E1 LLM judge baseline](#e1-llm-judge-baseline)
+- [E2 Learned aggregation baseline](#e2-learned-aggregation-baseline)
+- [E3 Verification of the guarantee under independent splits](#e3-verification-of-the-guarantee-under-independent-splits)
+- [E4 Reproduction on a second foundation model](#e4-reproduction-on-a-second-foundation-model)
+- [E5 Accuracy and confidence stratified by evidence coverage](#e5-accuracy-and-confidence-stratified-by-evidence-coverage)
+- [E6 Ties in the discrete values of γ](#e6-ties-in-the-discrete-values-of-γ)
+- [Reproduction notes](#reproduction-notes)
+- [Appendix (moved from the main text)](#appendix-moved-from-the-main-text)
 
 ---
 
+# 5 Conclusion
+
+## 5.1 Discussion of the results
+
+The coverage advantage of this method comes from a specific mechanism, not from tuning. What the three baselines share is that their score is a single statistic on the full set: maximum probability 0.670, negative entropy 0.674, probability margin 0.660, and the three rank the same set of evidence almost identically. Such scores measure *how confident the model is in its full-set answer*, and the model gives high-confidence answers when the evidence is insufficient just as readily. Fig. 12(b) is a ready instance: a set in which only a single image supports the answer has a full-set probability of 0.837, nearly level with the 0.90 of consistent multi-image support, and the answer is wrong.
+
+What lets μ and γ separate these two cases is that they do not read the full-set output but the ten views outside it. The leave-one-out views answer "if any single image is missing, does the conclusion still hold"; the singleton views answer "can one image alone yield the same answer". The former separates "an answer propped up by fragile marginal evidence" from "an answer supported jointly by several images"; the latter separates redundant support from a compositional effect. Both kinds of information are averaged away in the full-set distribution and become visible only by splitting the evidence set and rerunning it.
+
+The ridge densities of Fig. 10 give this mechanism its quantitative form. On the full-set row the medians for correct and incorrect samples are 0.64 and 0.50, clearly overlapping; on the leave-one-out mean row they are 0.57 and 0.44, better separated but only modestly. What really pulls the two classes apart is the shape of the lower tail: incorrect samples have a long tail on the leave-one-out mean extending below 0.2, and the global minimum of μ is −0.45. γ contributes differently, offering a six-level discrete label, with a mean of 0.644 and a median of 0.6 on correct samples against 0.463 and 0.4 on incorrect ones. The two signals, one continuous and one discrete, have a rank correlation of 0.52, and their composite raises the AUC from 0.659 for μ alone and 0.667 for γ alone to 0.691.
+
+The ablation in Section 4.4.2 gives more direct evidence. With a single component the coverage falls from 0.400 to 0.350; equal weighting is 0.004 above the best unequal combination, the latter weighting 2:1, a gap inside the fold-to-fold fluctuation of 0.031, while 1:2 falls to 0.379. The two components are indeed complementary and the weights need not be learned: in a setting with only a few hundred calibration samples, the variance introduced by learning the weights is not worth it.
+
+The three negative results run against expectation and deserve separate reflection. The AUC of KL magnitude, the irrelevant-image control and the leave-one-out flip rate is 0.457, 0.432 and 0.405 respectively, all below chance, refuting the intuition that "the more the evidence changes the model, the more trustworthy the answer". A plausible explanation is that the distribution shift when the model is misled is larger than when it is correctly guided: correct evidence often only nudges an already uncertain distribution slightly towards the correct direction, whereas misleading evidence pushes the distribution violently towards a wrong option. This is consistent with the coverage structure of Section 4.2, where 44.12% of queries have zero coverage and are the easiest to mislead with irrelevant or misleading retrieved images.
+
+The retention rate ρ fails for a different reason. Its AUC is 0.521, close to chance, and its rank correlation with maximum probability is only −0.07 with a median of 0.88, showing that the ratio for the overwhelming majority of samples clusters around 1 and the remaining variation is essentially noise. Numerator and denominator are both dominated by the overall confidence level of the model, and the ratio cancels out the part correlated with correctness. This negative result is retained rather than removed because it shows one thing: **retention in magnitude is not stability in discrimination**. The former looks very much like the latter by construction, but the statistical properties of the two are entirely different.
+
+The measured behaviour of the finite-sample guarantee must be stated honestly. At α=0.45 one fold exceeds the target risk, maximum probability exceeds it in one fold at each of α=0.40 and 0.45, probability margin in one fold at α=0.45, and negative entropy in none at any of the four levels. With δ=0.10 the permitted violation probability is 10%, at most 0.5 folds out of 5, so one fold is still high. The derivation itself is not at fault; the cost comes from cross-fitting: the same data serve as both calibration and test, samples are not independent between folds, and the union bound of Eq. (19), valid for independent samples, underestimates the true conditional risk and overstates the validity of the guarantee. Neither the bootstrap intervals of Table 1 nor the resampling of Section 4.6.3 is an independent verification; the latter shows that with randomly drawn, non-overlapping calibration and test sets the violation rate is 0 for all n≤400 and only slightly above zero at n=800, while at n≤200 the between-fold standard deviation of the coverage is already of the same order as the mean. Strict verification requires a fully independent test set. Section 4.9 closes this gap: on all 1,353 queries, 200 random non-overlapping splits (600 calibration, 753 test) give violation rates between 0 and 0.5% at all four α, with a Clopper-Pearson 95% upper bound of at most 2.8%, clearly below δ=0.10. This shows that neither the derivation nor the implementation is at fault; the single violating fold of Section 4.4.1 should be read as an observation discounted under cross-fitting. The same experiment also exposes a dependency not previously emphasised: coverage is sensitive to calibration size, rising from 0.114 to 0.396 at α=0.40 as n_cal goes from 200 to 1000, while at α=0.30 with n_cal=600, 73.5% of the splits answer not a single query.
+
+## 5.2 Generalization and scope
+
+The preconditions of the method can be compressed into three. Calibration and test samples must be exchangeable, which cannot be tested from data and can only be guaranteed by the collection protocol; the score must be bounded and the threshold determinable from the calibration set, which holds for the construction of this paper; and the candidate answers must be closed, whereas open-ended generation would require replacing the candidate set with a search space, which this paper does not address.
+
+Beyond these three there is one boundary measured empirically. **Point-prediction accuracy sets the floor of the certifiable risk.** Section 4.5 shows that at k=3 the accuracy falls to 0.397, any certification request with α below 0.60 is all but unsolvable, and maximum probability obtains 0.024 only at α=0.45 on a tiny answering set; at k=5 the accuracy is 0.498, coverage is 0.284 at α=0.35 and 0.112 at α=0.30, and at α≤0.25 every method is unsolvable. This boundary is information-theoretic. The accuracy of the answering subset cannot exceed the full-set accuracy, so if the full set is only about half correct, requiring the answering subset to have an error rate below 0.35 means most correct samples must be picked out, and the proportion that can be picked out is limited by discriminative power. The AUC of 0.691 in this paper sits in the same narrow band of 0.66 to 0.67 as the three classical confidence measures, only 0.02 above them, showing that on this data a single full-set statistic can hardly escape that level and set-level information can add only this much. **Expecting a post-processing mechanism to turn 50% accuracy into "most queries answered with 90% confidence" is statistically untenable.**
+
+The scenarios in which the method does not apply can therefore be stated clearly: when the base model's accuracy is close to chance, a certification mechanism can yield only very low coverage; when the retrieval depth is very small (k=2 or 3) and no budget exists for leave-one-out interventions, μ cannot be computed and the directional-control approximation lacks the discriminative power to support certification; and when the answer space is open and the candidate set cannot be enumerated, the distributional construction of Eq. (1) breaks down.
+
+Conversely, the directions in which the method can be extended are also clear. The 2k+2 forward passes grow linearly in k, and at k=20 the 42 passes are still acceptable in long-document settings; we have not measured k>5 because the intervention design of the probe is fixed at five images. Transfer across retrievers is also untested. Mechanistically, a stronger retriever raises the ceiling of both evidence coverage and certifiable coverage, but whether the discriminative power of μ+γ changes with it depends on whether the error pattern changes, which requires an experiment to answer.
+
+## 5.3 Limitations
+
+**First, image resolution is compressed substantially.** The pixel budget per image is capped at 256×28×28, roughly 448×448, so that a batch of six images fits in 16 GB of GPU memory, dropping the per-image visual tokens from the default of more than 1,000 to about 230. The effect of this compression on fine-grained discrimination is substantive: most questions in MRAG-Bench require distinguishing different attributes or states of the same object, and those differences are lost at low resolution. This both lowers the accuracy of the 3B model (0.498) and may lower the ceiling of the discriminative power of μ+γ. The mitigation is to use a model with a more efficient visual encoder, or to use higher resolution on the singleton views and lower resolution on the full-set view, trading an asymmetric budget for precision on the key views.
+
+**Second, there is a single dataset, a single model and a single retriever.** The images of Visual-RAG-ME were unavailable, so cross-dataset validation was cancelled; only Qwen2.5-VL-3B is used; the retriever on MRAG-Bench is the one shipped with the benchmark and was not replaced. The three singletons together constrain external validity. In particular the 3B model is relatively weak, and with a 7B or larger model the composition of the error pattern would change and the relative contributions of μ and γ might differ. Section 4.10 reproduces this on Qwen2.5-VL-7B for the first 500 queries: the composite statistic reaches an AUC of 0.7577, its advantage over the strongest full-set baseline widening from 0.017 on 3B to 0.035, and all three negative results reproduce.
+
+**Third, cross-fitting overstates the validity of the guarantee.** This was explained in Section 5.1. The strict approach is to set aside an independent calibration set and test set; we chose cross-fitting to improve data utilisation because the full set has only 1,353 queries and each costs 7.5 s. The mitigation is to trade a larger sample for an independent split, or to use a bound that accounts for between-fold correlation under cross-fitting.
+
+**Fourth, there is no integration with an end-to-end RAG system.** Evaluation stops at the answer distribution plus the abstention decision; the behaviour after abstention is not connected to a complete question-answering pipeline, and user experience on seeing an abstention is not measured. The abstention cost constant λ_ab of Eq. (5) is never assigned, because the evaluation protocol cares only about conditional risk, not the utility loss of abstaining; in a real deployment this constant must be calibrated per scenario.
+
+**Fifth, the trimming of the subset family is not validated at larger k.** The k+2 trimmed version retaining only μ lowers coverage from 0.400 to 0.350, a relative loss of 12.5%, but this comparison is made at k=5. As k grows the number of leave-one-out subsets increases and μ is estimated more stably, so the relative loss of trimming may shrink or grow; this paper does not measure it.
+
+## 5.4 Conclusion
+
+The problem this paper addresses is that multimodal RAG systems answer as usual when the retrieved evidence is insufficient, while existing evaluation cannot separate a wrong answer from one that should never have been given. Statistics over the 1,353 queries of MRAG-Bench show that only 2.29% have their required evidence fully covered by the top five retrieved images and 44.12% contain no useful evidence at all, and that the system has no perception of this difference.
+
+This paper recasts the gap as a constrained decision problem: maximise coverage subject to a conditional error rate no larger than α on the answering subset. What supports the recasting is a set-level statistic that does not read the full-set output but the ten views obtained by splitting the evidence set and rerunning it. The margin μ on leave-one-out views characterises whether the answer still leads when the evidence is weakened; the agreement rate γ on singleton views characterises whether the answer is jointly supported by several images. The two are standardised, combined with equal weights, and thresholded at a given α by conformal risk control. The whole chain has no trainable parameters and costs 2k+2 forward passes.
+
+The four contributions and their experimental evidence are as follows. The recasting of per-image utility into a set-level criterion is supported by the comparison of discriminative power in Section 4.3: the composite statistic reaches an AUC of 0.691, 0.017 above the strongest full-set baseline, negative entropy at 0.674, and 0.26 above the directional-control version of per-image utility at 0.432. The negative results for KL magnitude and the retention rate are supported by two AUCs of 0.457 and 0.521, near or below chance, showing that sufficiency cannot be reduced to how far the model was pushed. The abstention rule with a finite-sample guarantee is supported by the risk-coverage curve of Section 4.4.1: coverage is 0.400 at α=0.40, 1.08 times the strongest baseline at 0.370, with a paired test at p=0.0072; at α=0.35 the advantage widens to 1.42 times at p<10⁻¹². The measurement is supported by the complete data on 1,353 queries, at a cost of 7.5 s per query and 2.8 hours for the full set.
+
+These numbers must be read at the right scale. A coverage of 40.0% means the system falls silent on six queries in ten, but that silence is grounded: accuracy is 67.3% on the 40.0% that are answered against 38.2% on the 60.0% that are abstained, so on a system that could only answer 49.8% correctly, separating the confident part from the unconfident part is itself a useful output. It must also be admitted that at the operating point α=0.40 the coverage advantage over maximum probability is only 3 percentage points with overlapping bootstrap intervals, which is not a result that can be claimed as significantly better. Asking a 3B model to answer more correctly when the evidence consists only of images whose resolution is compressed to about 230 visual tokens is unrealistic; asking it to state clearly on which questions it is not confident is feasible.
+
+## 5.5 Future work
+
+First, connect abstention to a complete RAG pipeline. This paper stops at the decision and does not address whether an abstention should trigger a second retrieval, fall back to a language-only model, or return a direct "cannot determine"; the three subsequent actions correspond to three cost structures that would affect threshold selection. A concrete experimental design is to run a supplementary retrieval keyed on the query image for the abstained samples, and see what fraction can be recovered and whether the recovered fraction satisfies the same risk constraint.
+
+Second, chain μ+γ with per-image utility. Section 4.8 points out that the two stand in an upstream-downstream relation; we fix K=5 and do not run them in series. There are two ways to chain them: first use utility to trim the candidates from ten to five and then judge, or conversely use the judgement to calibrate the utility ranking. The former can be measured directly; the latter requires a new training objective. This route would also answer a question this paper leaves open: how the ceiling of certifiable coverage moves when K changes.
+
+Third, move the guarantee from cross-fitting to independent splits and study a corrected bound under between-fold correlation. This requires a larger sample or a faster scoring pipeline. One feasible direction is to merge the 12 forward passes into a single batched pass, isolating the views with different attention masks, bringing 7.5 s down to under 2 s, which would make independent splits on the order of 5,000 samples feasible.
+
 ---
 
-# 从正文移出的方法章节
+# Method sections moved out of the main text
 
-正文因篇幅限制删去了 3.2 创新点定位一节，并把总体框架由三小节压缩为一段。两处的完整原文一并保留在这里，
-供读者核对正文压缩是否遗漏实质内容。章节编号沿用压缩前的编号。
+The main text removed Section 3.2, positioning of the contribution, for length and compressed the overall framework from three subsections into one paragraph. The full original text of both is preserved here so that readers can check whether the compression removed substantive content. Section numbering follows the numbering before compression.
 
-## 3.2 创新点定位（原文）
+## 3.2 Positioning of the contribution (original)
 
-本文的创新落在问题改写与分数构造两个层面，不涉及新的网络结构或训练范式。它没有训练任何参数，而是把多模态 RAG 的输出空间从单一答案扩展为答案与弃答并存的二元输出，并给出一个可认证的决策规则。支撑这一扩展的核心是一个新的集合级统计量，它度量证据集合 $S$ 对答案的支持是否稳定、是否具有判别性，而不是度量集合中单个元素的效用高低。这个统计量由两个分量构成，而不是一组可替换的模块。两个分量的选择由要区分的证据不足形态决定。留一视图上的判别间隔对应“答案只靠一张边缘图撑着”，单图视图上的一致率 γ 对应“多张图各自独立支撑”，两者的低值共同刻画“五张图都与问题相关却集体遗漏所需属性”。4.4.4 节的三条代表样本正是这三类形态的实例。
+The contribution lies in problem reformulation and score construction, with no new architecture and no training. It trains no parameter; instead it extends the output space of multimodal RAG from a single answer to a binary output in which answer and abstention coexist, supported by a certifiable decision rule. The core of this extension is a new set-level statistic, which measures whether the support of the evidence set $S$ for an answer is stable and discriminative rather than the utility of individual elements. This statistic consists of two components rather than a set of interchangeable modules. The choice of the two components is determined by the forms of insufficient evidence to be distinguished. The discriminative margin on leave-one-out views corresponds to "the answer is held up by a single marginal image"; the agreement rate γ on singleton views corresponds to "several images each support it independently"; jointly low values characterise "five images all relevant to the question yet collectively missing the required attribute". The three representative samples of Section 4.4.4 are instances of exactly these three forms.
 
-这条路线与逐图打分的差别可以用一句话概括。逐图打分回答的是哪张图最有用，本文回答的是这组图合起来够不够。前者是排序问题，输出是一个有序列表。后者是决策问题，输出是一个带风险证书的是非判断。两个问题的可行域不同，因而不能通过给排序分数加一个阈值来互相转化。
+The difference between this route and per-image scoring can be summed up in one sentence. Per-image scoring answers which image is most useful; this paper answers whether this set of images, taken together, is enough. The former is a ranking problem whose output is an ordered list. The latter is a decision problem whose output is a yes-or-no judgement carrying a risk certificate. The feasible regions of the two problems differ, so neither can be converted into the other by adding a threshold to the ranking score.
 
-## 3.3 总体框架（原文，完整版）
+## 3.3 Overall framework (original, full version)
 
-方法按四个步骤串联。检索器返回证据集合后，第一步在集合上构造一个子集族，用模型对这些子集逐一推理，得到答案分布在证据被移除时的变化轨迹。第二步从这条轨迹中提取两个量，即答案在留一子集上的领先幅度，以及单图子集与全集结论的一致比例。第三步把两个量标准化后合成为一个充分性统计量。第四步在校准集上按共形风险控制确定阈值，测试时统计量超过阈值才作答，否则弃答。
+The method is a chain of four steps. After the retriever returns an evidence set, the first step constructs a subset family on the set and runs inference over its subsets, obtaining the trajectory of the answer distribution as evidence is removed. The second step extracts two quantities from this trajectory, the lead of the answer on leave-one-out subsets and the proportion of singleton subsets agreeing with the full set. The third step standardises the two and combines them into a sufficiency statistic. The fourth step determines a threshold on the calibration set by conformal risk control; at test time the system answers only if the statistic exceeds it, and abstains otherwise.
 
-四个步骤之间是严格的上下游关系。子集族决定了轨迹的分辨率，轨迹决定了两个量的可估计性，两个量决定了统计量的判别力，统计量决定了在给定风险下能达到的覆盖率。整条链路没有可训练参数，唯一的超参数是子集族的大小与两个量的权重，前者由检索深度决定，后者固定为等权。
+The four steps stand in a strict upstream-downstream relation. The subset family determines the resolution of the trajectory, the trajectory determines the estimability of the two quantities, the two quantities determine the discriminative power of the statistic, and the statistic determines the coverage attainable at a given risk. The whole chain has no trainable parameter; the only hyperparameters are the size of the subset family and the weights of the two quantities, the former fixed by retrieval depth and the latter fixed at equal values.
 
-数据流向上，一张查询图与 $k$ 张证据图先在子集族中被反复组合，每组组合产生一个 $m$ 维分布，$|\mathcal{A}(S)|$ 个分布汇成轨迹张量。轨迹张量经两次归约得到两个标量，两个标量合成一个标量，再与校准得到的阈值比较，输出答案或弃答。
+In the direction of data flow, a query image and $k$ evidence images are repeatedly combined in the subset family, each combination produces an $m$-dimensional distribution, and the $|\mathcal{A}(S)|$ distributions merge into a trajectory tensor. The trajectory tensor is reduced twice to two scalars, the two scalars combine into one scalar, and that scalar is compared with the calibrated threshold to output an answer or an abstention.
 
-## 3.2 Positioning of the Contribution (original English)
+![Figure 1 Overall framework](figures/fig01_framework.png)
 
-The contribution lies in problem reformulation and score construction, with no new architecture and no training. It extends the output space of multimodal RAG from a single answer to a binary output in which answer and abstention coexist, supported by a set-level statistic that measures whether the support of $S$ for an answer is stable and discriminative rather than the utility of individual elements. The two components follow the forms of insufficiency to be distinguished: the margin on leave-one-out views covers an answer held up by a single marginal image, the agreement rate on singleton views covers independent support by several images, and jointly low values cover relevant images that collectively miss the attribute.
-
-## 3.3 Overall Framework (original English)
-
-The method is a chain of four steps. A subset family is constructed on the retrieved evidence set and inference is run over its subsets, giving the trajectory of the answer distribution as evidence is removed. Two quantities are extracted from this trajectory, the lead of the answer on leave-one-out subsets and the proportion of singleton subsets agreeing with the full set. The two are standardised and combined into a sufficiency statistic. A threshold is determined on the calibration set by conformal risk control, and at test time the system answers only if the statistic exceeds it. The steps stand in a strict upstream-downstream relation, from the family through the trajectory and the statistic to the coverage attainable at a given risk. The only hyperparameters are the family size, fixed by retrieval depth, and the weights, fixed at equal values.
+**Fig. 1** draws the four steps as a left-to-right pipeline. The five images returned by the retriever first enter the subset family construction, generating the empty set, the full set, the leave-one-out subsets and the singletons, twelve views in total. Each view undergoes one forward pass, giving the answer distribution on that view, and these merge into a trajectory spanning four stages; two reduction operators turn the trajectory into the discriminative margin μ and the agreement rate γ, which after standardisation are combined with equal weights into the sufficiency score, and finally a decision to answer or abstain is made at the threshold determined on the calibration set. The right side of the figure depicts the three retrieval patterns the method must distinguish. Five images with zero coverage, accounting for 44.12%. Among five images, only one supports the answer alone while three cover it partially, accounting for 53.59%. This figure is the only overall view of the method, and the details of every later section can be located on it.
 
 ---
 
-# 补充实验概览
+# Overview of the supplementary experiments
 
-我们补充了七组实验。全部在单卡 NVIDIA RTX 4060 Ti 16 GB 上完成，
-数据集为 MRAG-Bench 全量 1353 条查询，模型为 Qwen2.5-VL-3B-Instruct 与 Qwen2.5-VL-7B-Instruct-AWQ。
+Seven groups of supplementary experiments were conducted. All were run on a single NVIDIA RTX 4060 Ti 16 GB, on the full 1,353 queries of MRAG-Bench, with the models Qwen2.5-VL-3B-Instruct and Qwen2.5-VL-7B-Instruct-AWQ.
 
-| 实验 | 内容 | 关键结果 | 对结论的作用 |
+| Experiment | Content | Key result | Effect on the claims of the paper |
 |---|---|---|---|
-| E1 | LLM 裁判基线（3B / 7B） | 裁判 AUC 0.6039 / 0.5872，本文 0.6907 | 一次前向的裁判路线显著更弱 |
-| E2 | 学习式聚合基线 | 仅全集特征 0.247，学 μ/γ 权重 0.326，全集+μ+γ 联合 0.386，等权 0.343（嵌套协议，α=0.40） | 等权在纯标量族内最优，增量来自额外特征 |
-| E3 | 独立划分保证验证 | 200 次不重叠划分，违背率 0–0.5%，CP 上界 2.8% | 中心保证在独立样本下成立 |
-| E4 | 7B 探针复现（500 条） | μ+γ AUC 0.7577，优势从 0.017 扩大到 0.035 | 结论跨模型成立 |
-| E5 | 按覆盖分层 | n_gt=1 组 maxp 0.463、acc 0.284；n_gt=5 组 0.608、0.516；相关 0.21 | 系统对覆盖「有区分但很弱」 |
-| E6 | γ 并列处理 | 仅 γ 的 0.350 在 σ/10 扰动后降到 0.223 | 该数字是并列造成的假象 |
+| E1 | LLM judge baseline (3B / 7B) | Judge AUC 0.6039 / 0.5872, ours 0.6907 | Supports: the one-forward-pass judge route is clearly weaker |
+| E2 | Learned aggregation baseline | Full-set features only 0.247, learned μ/γ weights 0.326, joint full-set+μ+γ 0.386, equal weights 0.343 (nested protocol, α=0.40) | Sharpens: equal weights are optimal within the pure scalar family; the increment comes from additional features |
+| E3 | Verification of the guarantee under independent splits | 200 non-overlapping splits, violation rate 0–0.5%, Clopper-Pearson upper bound 2.8% | Completes: the central guarantee holds on independent samples |
+| E4 | 7B probe reproduction (500 queries) | μ+γ AUC 0.7577, advantage widening from 0.017 to 0.035 | Supports: the conclusions hold across models |
+| E5 | Stratification by coverage | n_gt=1 group maxp 0.463, acc 0.284; n_gt=5 group 0.608, 0.516; correlation 0.21 | Corrects: the system does discriminate coverage, but only weakly |
+| E6 | Ties in the discrete values of γ | The 0.350 of γ alone drops to 0.223 under a σ/10 perturbation | Corrects: that number is an artefact of ties |
 
 ---
 
-# E1 LLM 裁判基线
+# E1 LLM judge baseline
 
-**问题**：本文用每查询 12 次前向换来覆盖率优势，是否比「让多模态大模型直接判断这组图够不够」更划算？
+**Question**: Is the coverage advantage obtained by this paper at 12 forward passes per query a better bargain than "asking a multimodal large model directly whether this set of images is enough"?
 
-**协议**：对每条查询做一次前向，输入为查询图 + 5 张检索图 + 四选项问题，
-指令要求判断证据能否确定答案，输出 YES / NO。取两个 token 的对数概率之差作为充分性分数，
-送入与本文完全相同的五折共形协议（δ=0.10，G=40，n_min=15）。
+**Protocol**: One forward pass per query, with the query image, five retrieved images and the four-option question as input; the instruction asks whether the evidence determines a unique answer, with YES / NO output. The log-probability difference of the two tokens is taken as the sufficiency score and fed into exactly the same five-fold conformal protocol as this paper (δ=0.10, G=40, n_min=15).
 
-| 方法 | 每查询前向 | AUC | α=0.40 覆盖率 | α=0.40 条件风险 | α=0.45 覆盖率 |
+| Method | Forward passes per query | AUC | α=0.40 coverage | α=0.40 conditional risk | α=0.45 coverage |
 |---|---|---|---|---|---|
-| 本文 μ+γ 等权 | 12 | 0.6907 | 0.400 | 0.327 | 0.579 |
-| 全集最大概率 | 1 | 0.6704 | 0.370 | 0.336 | 0.525 |
-| LLM 裁判 3B | 1 | 0.6039 | 0.168 | 0.303 | 0.310 |
-| LLM 裁判 7B | 1 | 0.5872 | 0.089 | 0.362 | 0.344 |
+| Ours, equal-weight μ+γ | 12 | 0.6907 | 0.400 | 0.327 | 0.579 |
+| Full-set maximum probability | 1 | 0.6704 | 0.370 | 0.336 | 0.525 |
+| LLM judge 3B | 1 | 0.6039 | 0.168 | 0.303 | 0.310 |
+| LLM judge 7B | 1 | 0.5872 | 0.089 | 0.362 | 0.344 |
 
-**成本**：3B 裁判单条 1.30 s、全量 29 分钟、显存峰值 7.77 GB；7B 裁判全量 2.5 小时。
+**Cost**: the 3B judge takes 1.30 s per query, 29 minutes for the full set, with a peak GPU memory of 7.77 GB; the 7B judge takes 2.5 hours for the full set.
 
-**结论**：换成更强的裁判并不能缩小差距——7B 的 AUC 反而比 3B 更低（0.5872 对 0.6039），
-α=0.40 时五折中只有两折能选出可行阈值。原因从分数分布可见：7B 更倾向回答 NO，
-平均对数概率差为 −0.789（3B 为 0.188），因此它更像一个保守过滤器，而非可校准的分数。
-增益不来自多跑几次前向（所有单次前向方法 AUC 均低于 0.67），而来自把证据集合拆开重跑后显现的结构。
+**Conclusion**: switching to a stronger judge does not close the gap — the AUC of the 7B judge is in fact lower than the 3B (0.5872 against 0.6039), and at α=0.40 only two of five folds can select a feasible threshold. The reason is visible in the score distribution: the 7B model leans towards answering NO, with a mean log-probability difference of −0.789 against 0.188 for the 3B, making it a conservative filter rather than a calibratable score. The gain does not come from running more forward passes (every single-pass method stays below an AUC of 0.67) but from the structure revealed by splitting the evidence set and rerunning it.
 
-**保留的两项限制**：指令未调优，只试了一种措辞与一种输出格式；单次前向只给出二选一的两端，
-而本文使用 12 个视图的相对结构。
+**Two limitations retained**: the instruction was not tuned, only one wording and one output format being tried; and a single forward pass gives only the two ends of a binary choice, whereas this paper uses the relative structure of twelve views.
 
 ---
 
-# E2 学习式聚合基线
+# E2 Learned aggregation baseline
 
-**问题**：2k+2 个视图是否只是「另一种集合级特征」，一个廉价的逻辑回归就够了？
+**Question**: Are the 2k+2 views merely "another kind of set-level feature", for which a cheap logistic regression would suffice?
 
-**协议**：只用全集视图可免费得到的六个特征（最大概率、负熵、概率间隔、top2 熵、top3 间隔、归一化项），
-在校准折上训练逻辑回归，送入同一套共形阈值选择。另设两档：只学 μ 与 γ 两个权重；
-以及全集特征 + μ + γ 联合回归。采用嵌套协议（每折再切 50/50 做 fit 与 cal）消除乐观偏置。
+**Protocol**: Only the six features freely available on the full-set view (maximum probability, negative entropy, probability margin, top-2 entropy, top-3 margin, normalisation term) are used; a logistic regression is trained on the calibration fold and fed into the same conformal threshold selection. Two further settings are run: learning only the two weights of μ and γ, and a joint regression over the full-set features plus μ and γ. A nested protocol splits each fold 50/50 into fit and calibration to remove optimistic bias.
 
-| 聚合方式（α=0.40） | 覆盖率 | 条件风险 |
+| Aggregation (α=0.40) | Coverage | Conditional risk |
 |---|---|---|
-| 等权 μ+γ（本文） | 0.343 | 0.297 |
-| 只学 μ、γ 两个权重 | 0.326 | — |
-| 仅全集特征 | 0.247 | — |
-| 全集特征 + μ + γ 联合 | 0.386 | 0.310 |
+| Equal-weight μ+γ (ours) | 0.343 | 0.297 |
+| Learning only the two weights of μ and γ | 0.326 | — |
+| Full-set features only | 0.247 | — |
+| Full-set features + μ + γ jointly | 0.386 | 0.310 |
 
-**结论**：
-1. **只学 μ 与 γ 的权重没有收益**（0.326 对等权 0.343），正文「权重不需要学习」这一论断成立。
-2. **仅用全集特征明显更差**（0.247 对 0.343），说明 2k+2 个视图确实提供了全集特征之外的信息，
-   「只是另一种集合级特征」的猜测不成立。
-3. 收益来自把全集特征与 μ、γ **一起**使用，而非替代集合级统计量。
-   五个折分配种子下 Δ 均为正，McNemar 检验 p=6.5e-5。
+**Conclusions**:
+1. **Learning only the weights of μ and γ brings no gain** (0.326 against 0.343 for equal weights), so the claim in the main text that the weights need not be learned holds.
+2. **Full-set features alone are clearly worse** (0.247 against 0.343), showing that the 2k+2 views genuinely provide information beyond the full-set features and that the guess "merely another kind of set-level feature" does not hold.
+3. The gain comes from using the full-set features **together with** μ and γ, not from replacing the set-level statistic. Δ is positive under all five fold-assignment seeds, with a McNemar test at p=6.5e-5.
 
 ---
 
-# E3 独立划分下的保证验证
+# E3 Verification of the guarantee under independent splits
 
-**问题**：五折交叉拟合使校准与测试样本不独立，式 (19) 的中心保证从未被严格验证。
+**Question**: Five-fold cross-fitting makes calibration and test samples non-independent, and the central guarantee of Eq. (19) had never been strictly verified.
 
-**协议**：全量 1353 条随机划分为不重叠的校准集与测试集，重复 200 次。
-主协议为 600 校准 / 753 测试，另做校准规模 200–1000 的曲线。
+**Protocol**: The full 1,353 queries are split at random into non-overlapping calibration and test sets, repeated 200 times. The main protocol uses 600 for calibration and 753 for test, with an additional curve over calibration sizes from 200 to 1000.
 
-| α | 覆盖率 均值±sd | 条件风险 均值 | 违背次数 | 违背率 [95% CI] |
+| α | Coverage mean±sd | Conditional risk mean | Violations | Violation rate [95% CI] |
 |---|---|---|---|---|
 | 0.30 | 0.044 ± 0.080 | 0.244 | 1/200 | 0.005 [0.001, 0.028] |
 | 0.35 | 0.198 ± 0.113 | 0.255 | 1/200 | 0.005 [0.001, 0.028] |
 | 0.40 | 0.336 ± 0.064 | 0.296 | 0/200 | 0.000 [0.000, 0.019] |
 | 0.45 | 0.492 ± 0.084 | 0.361 | 1/200 | 0.005 [0.001, 0.028] |
 
-**结论**：违背率全部在 0–0.5% 之间，Clopper-Pearson 95% 上界最高 2.8%，明显低于 δ=0.10。
-中心保证在样本不重叠条件下成立。n_cal=1000 时 α=0.40 的覆盖率 0.396，与五折协议的 0.400 吻合。
-一个必须说明的细节：α=0.30 一档在 n_cal=600 时有 73.5% 的划分在测试集上一条都不作答，
-该档对校准规模高度敏感。
+**Conclusion**: The violation rate is between 0 and 0.5% throughout, with a highest Clopper-Pearson 95% upper bound of 2.8%, clearly below δ=0.10. The central guarantee holds when samples do not overlap. At n_cal=1000 the coverage of 0.396 at α=0.40 matches the 0.400 of the five-fold protocol. One detail must be stated: at α=0.30 with n_cal=600, 73.5% of the splits answer not a single test sample, so that level is highly sensitive to calibration size.
 
 ---
 
-# E4 第二个基础模型复现
+# E4 Reproduction on a second foundation model
 
-**问题**：结论是否依赖 Qwen2.5-VL-3B 的具体错误模式？
+**Question**: Do the conclusions depend on the specific error pattern of Qwen2.5-VL-3B?
 
-**协议**：在 Qwen2.5-VL-7B-Instruct-AWQ 上重跑全部 16 个视图的探针，取前 500 条查询
-（AWQ 4-bit，`awq_torch` 内核，单条约 13.9 s，500 条共 6973 s）。
+**Protocol**: All 16 view probes are rerun on Qwen2.5-VL-7B-Instruct-AWQ for the first 500 queries (AWQ 4-bit, `awq_torch` kernel, about 13.9 s per query, 6,973 s for the 500).
 
-| 统计量 | 3B AUC | 7B AUC |
+| Statistic | 3B AUC | 7B AUC |
 |---|---|---|
-| 本文 μ+γ | 0.6907 | **0.7577** |
-| μ 单独 | 0.6590 | 0.7375 |
-| γ 单独 | 0.6672 | 0.7043 |
-| 最大概率 | 0.6704 | 0.7227 |
-| 负熵 | 0.6741 | 0.7214 |
-| 概率间隔 | 0.6597 | 0.7207 |
-| KL 幅度 | 0.4574 | 0.3469 |
-| 无关图对照 | 0.4322 | 0.3853 |
+| Ours μ+γ | 0.6907 | **0.7577** |
+| μ alone | 0.6590 | 0.7375 |
+| γ alone | 0.6672 | 0.7043 |
+| Maximum probability | 0.6704 | 0.7227 |
+| Negative entropy | 0.6741 | 0.7214 |
+| Probability margin | 0.6597 | 0.7207 |
+| KL magnitude | 0.4574 | 0.3469 |
+| Irrelevant-image control | 0.4322 | 0.3853 |
 
-**结论**：7B 上本文相对最强全集基线的 AUC 优势从 0.017 扩大到 0.035；三个负结果全部重现。
-7B 的全答案准确率 0.494 与 3B 的 0.498 几乎相同，说明准确率受证据覆盖限制而非模型能力。
-风险—覆盖率方面，α=0.30/0.35/0.40/0.45 的覆盖率为 0.216/0.344/0.418/0.570，
-条件风险 0.178/0.227/0.280/0.357，全部低于目标值。
+**Conclusion**: On the 7B model the AUC advantage over the strongest full-set baseline widens from 0.017 to 0.035, and all three negative results reproduce. The full-answer accuracy of the 7B model is 0.494, almost identical to the 0.498 of the 3B, showing that accuracy is limited by evidence coverage rather than model capacity. On the risk-coverage side, coverage at α=0.30/0.35/0.40/0.45 is 0.216/0.344/0.418/0.570 at conditional risk 0.178/0.227/0.280/0.357, all below the target.
 
 ---
 
-# E5 按证据覆盖分层
+# E5 Accuracy and confidence stratified by evidence coverage
 
-**问题**：论文的动机称「系统对覆盖程度毫无感知」，但从未按覆盖分档报告准确率或置信度。
+**Question**: The motivation of the paper states that "the system has no perception of the degree of coverage", yet accuracy and confidence were never reported by coverage band.
 
-按标注证据图数量 $n_{\mathrm{gt}}$ 分组：
+Grouping by the number of annotated evidence images $n_{\mathrm{gt}}$:
 
-| 分组 | 条数 | 准确率 | 全集最大概率均值 | 判别间隔均值 |
+| Group | Count | Accuracy | Mean full-set maximum probability | Mean discriminative margin |
 |---|---|---|---|---|
-| $n_{\mathrm{gt}}=1$（至多一张有效证据） | 102 | 0.284 | 0.463 | 0.214 |
-| $n_{\mathrm{gt}}=5$（完整覆盖） | 1251 | 0.516 | 0.608 | 0.386 |
+| $n_{\mathrm{gt}}=1$ (at most one useful evidence image) | 102 | 0.284 | 0.463 | 0.214 |
+| $n_{\mathrm{gt}}=5$ (complete coverage) | 1251 | 0.516 | 0.608 | 0.386 |
 
-**结论**：模型对覆盖程度**有区分，但很弱**：两组最大概率差 0.145，Spearman 相关仅 0.21。
-这削弱了「完全没有感知」的说法，但更准确地指出了缺口的性质——
-问题不是模型对证据质量一无所知，而是这种微弱的敏感性从未被整理成可与阈值比较、
-并附带风险保证的决策量。
+**Conclusion**: The model **does discriminate the degree of coverage, but only weakly**: the gap in maximum probability between the groups is 0.145, with a Spearman correlation of only 0.21. This weakens the claim of "no perception at all", but more accurately identifies the nature of the gap — the problem is not that the model is ignorant of evidence quality, but that this weak sensitivity was never organised into a decision quantity comparable with a threshold and carrying a risk guarantee. The main text has been rewritten accordingly.
 
 ---
 
-# E6 γ 离散取值的并列处理
+# E6 Ties in the discrete values of γ
 
-**问题**：§4.4.2 中 1:2 加权的覆盖率（0.379）高于两个单分量（各 0.350），
-非单调性只有机制解释、没有检验。
+**Question**: In Section 4.4.2 the coverage of the 1:2 weighting (0.379) is higher than either single component (0.350 each), and the non-monotonicity had only a mechanistic explanation and no test.
 
-γ 只有六档取值，仅用 γ 时校准折上有大量样本分数完全相同，阈值落在并列样本中间。
-在校准折的 γ 上加入标准差为 $\sigma_\gamma/10$ 的极小随机扰动后重跑：
+γ takes only six values; with γ alone many calibration samples share exactly the same score, and the threshold falls in the middle of a tie group. Adding a very small random perturbation of standard deviation $\sigma_\gamma/10$ to γ on the calibration fold and rerunning:
 
-| 方案 | 无扰动 | 扰动后（20 次重复） |
+| Scheme | Without perturbation | After perturbation (20 repeats) |
 |---|---|---|
-| 等权 μ+γ | 0.400 | 0.397 ± 0.010 |
+| Equal-weight μ+γ | 0.400 | 0.397 ± 0.010 |
 | μ:γ = 2:1 | 0.396 | 0.397 ± 0.010 |
 | μ:γ = 1:2 | 0.379 | 0.375 ± 0.016 |
-| 仅 μ | 0.350 | 0.350 ± 0.000 |
-| 仅 γ | 0.350 | **0.223 ± 0.037** |
+| μ alone | 0.350 | 0.350 ± 0.000 |
+| γ alone | 0.350 | **0.223 ± 0.037** |
 
-**结论**：仅 γ 的 0.350 是并列造成的假象，去掉并列后降到 0.223；
-1:2 的 0.375 落回等权与仅 μ 之间，非单调性消失。
+**Conclusion**: The 0.350 of γ alone is an artefact of ties, falling to 0.223 once ties are removed; the 0.375 of 1:2 falls back between equal weights and μ alone, and the non-monotonicity disappears. The main text has been corrected accordingly.
 
 ---
 
-# 复现说明
+# Reproduction notes
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
-| 硬件 | NVIDIA RTX 4060 Ti 16 GB，12 核 CPU，31 GB 内存 |
-| 软件 | Python 3.12.3，PyTorch 2.14.1+cu130，transformers 5.19.0，scikit-learn 1.9.1 |
-| 数据 | MRAG-Bench（ICLR 2025），1353 条测试查询 |
-| 模型 | Qwen2.5-VL-3B-Instruct；Qwen2.5-VL-7B-Instruct-AWQ |
-| 随机种子 | 折分配 seed=0；稳健性检验用 seed 0–4 |
-| 共形参数 | δ=0.10，G=40，n_min=15 |
+| Hardware | NVIDIA RTX 4060 Ti 16 GB, 12-core CPU, 31 GB memory |
+| Software | Python 3.12.3, PyTorch 2.14.1+cu130, transformers 5.19.0, scikit-learn 1.9.1 |
+| Data | MRAG-Bench (ICLR 2025), 1,353 test queries |
+| Models | Qwen2.5-VL-3B-Instruct; Qwen2.5-VL-7B-Instruct-AWQ |
+| Random seed | Fold assignment seed=0; robustness checks use seeds 0–4 |
+| Conformal parameters | δ=0.10, G=40, n_min=15 |
 
-所有脚本与原始结果见本仓库 `experiments/` 目录。E3、E5、E6 不需要 GPU；
-E1 与 E4 需要 GPU，全量耗时分别为 30 分钟（3B）、2.5 小时（7B）、1.94 小时（7B 探针）。
-
----
-
-# 附录（正文已移出）
-
-正文因篇幅限制不再保留附录，全部附录内容在此存档。编号沿用原文。
-
-## 附录 A：详细实验设置
-
-### A.1 数据处理
-
-MRAG-Bench 的 28 个 parquet 分片逐个校验尾部魔数，仅保留完整分片，合并后 1353 条。每条样本的查询图、检索图与标注证据图均以字节列内嵌，读取时按需解码为 RGB 图像，不落盘。检索图列表按基准给出的顺序保留，本文始终取前 5 张，不做任何重排或筛选。
-
-Flickr30K 使用官方 test 划分的 1000 张图像，每张取五条描述中的首条，按图到文与文到图两个方向各计算一次 Recall。图像直接从缓存的压缩包流式读取。
-
-### A.2 提示模板
-
-答案分布读取使用同一模板：
-
-```text
-{question}
-A. {option A}
-B. {option B}
-C. {option C}
-D. {option D}
-Answer with the single letter of the correct option.
-```
-
-子集视图只改变图像数量与内容，模板不变。图像按“查询图在前、证据图随后”的顺序排列，证据图保持检索顺序。
-
-### A.3 视图构造
-
-每条查询共构造 16 个视图：空集、全集、全集逆序、前 3、前 2、5 个留一子集、5 个单元素子集，以及 1 个无关图对照。方法本身只用其中的 12 个，即空集、全集、5 个留一子集与 5 个单元素子集。全集逆序、前 3、前 2 与无关图对照只用于基线与负结果分析，不参与方法的打分。
-
-无关图对照取相邻样本的 5 张检索图，用其替换全部证据图，用于扣除“任意图像都会抬高置信度”这一与内容无关的效应。
-
-### A.4 数值参数
-
-| 参数 | 取值 | 说明 |
-|---|---|---|
-| 检索深度 k | 5 | 基准给定的前 5 张 |
-| 视图数 | 方法 12 / 全部 16 | 2k+2 与另加 4 个对照视图 |
-| 融合权重 | 0.5 / 0.5 | μ 与 γ 等权 |
-| 风险水平 α | 0.05–0.45，主结果 0.35/0.40/0.45 | 低于 0.30 无可行阈值 |
-| 违背概率 δ | 0.10 | 阈值选择的并界 |
-| 阈值网格 G | 40 | 校准分数等距分位点 |
-| 最小作答数 n_min | 15 | 低于此值的阈值不参与选择 |
-| 交叉拟合折数 | 5 | 固定随机种子 0 |
-| 图像像素上限 | 256×28×28 | 约 230 视觉 token/图 |
-| 批大小 | 2 个视图 | 6 图/视图，显存峰值 13.2 GB |
-
-### A.5 计算开销
-
-单条查询 16 个视图约 7.5 s，12 个方法所需视图约 5.6 s。方法所需的 12 个视图是 16 个视图中的一部分，另外四个（全集逆序、前 3、前 2 与无关图对照）只供基线与对照使用，部署时若只跑方法本身，单条耗时与全量耗时可按视图数比例相应缩短。1353 条全量按 16 个视图计约 2.8 小时，单卡 RTX 4060 Ti 16 GB。全部基线与方法共用同一份视图输出，因此额外开销只来自阈值网格上的重扫描，量级为毫秒。
-
-## 附录 B：额外的实验结果
-
-### B.1 低风险水平下的空结果
-
-α≤0.25 时所有方法在校准折上都选不出可行阈值。限制来自样本量：校准折约 1082 条，5 折时即全部数据的五分之四。这一规模与 4.1.3 节提到的早期探索不同：早期探索用不足 300 条的校准集验证机制是否可行，正式评测才改用五折协议。要认证 α=0.25 需要在大量作答样本上观测到极低的错误率，而全答案准确率本身只有 0.498，Clopper-Pearson 上界无法压到 0.25 以下。图 8 保留了这些空行，作为“样本量不足以认证低风险”的直接记录。
-
-### B.2 校准集规模
-
-在全量数据上重采样校准集规模从 50 到 800 的实验，每个 n 做 200 次随机划分，覆盖率随样本量单调上升：α=0.40 下从 n=50 的 0.014 升到 n=800 的 0.371，α=0.45 下从 0.030 升到 0.531。覆盖率在 200 到 800 之间仍在上升，并没有在 400 之后饱和，只是折间标准差从 0.15 左右降到 0.05。风险违反率在两种 α 下都接近 0，n≤400 的四个点上全为 0，只在 n=800 时出现，α=0.40 为 0.025、α=0.45 为 0.030。这给出一个实践下限：校准集少于 200 条时，名义保证在有限样本下会明显打折，覆盖率本身的重复性也不成立。
-
-### B.3 阈值在各折间的波动
-
-α=0.40 时五折选出的阈值按标准化分数计，量纲为 z 分数，分别是 0.160、0.057、0.203、0.217、0.057，对应测试折覆盖率 0.343、0.435、0.417、0.400、0.404。阈值在折间的极差是 0.160，覆盖率极差是 0.092，后者小于前者，说明折算出来的阈值虽然跳动，落在测试折上的作答比例仍然稳定。作为对照，最大概率的五折阈值是 0.098、0.027、0.289、0.687、0.183，极差 0.660，覆盖率极差 0.153，均由“分数在折间不可比”这一点看得更清楚：其阈值依赖校准折的分数分布形状，而不是一个稳定的分位点。这组数说明阈值的绝对值不宜跨折比较，覆盖率才是可比的量。
-
-## 附录 C：并界推导
-
-式 (19) 的证明按四步展开。
-
-**第一步：单点有效性。** 对任意固定阈值 τ∈𝒯，令 n_τ 为校准集中分数不低于 τ 的样本数，e_τ 为其中答错的样本数。式 (17) 的 Clopper-Pearson 上界满足
-
-$$\mathbb{P}\left(R(\tau)\le U(\tau)\right)\ge 1-\frac{\delta}{G},$$
-
-其中 R(τ) 为该阈值在测试分布上的条件风险。这条不等式是 Clopper-Pearson 区间的定义性质，只需要校准样本与测试样本可交换，不需要任何分布假设。
-
-**第二步：并集界。** 对 G 个候选阈值取并集，
-
-$$\mathbb{P}\left(\exists\,\tau\in\mathcal{T}: R(\tau)>U(\tau)\right)\le\sum_{\tau\in\mathcal{T}}\mathbb{P}\left(R(\tau)>U(\tau)\right)\le G\cdot\frac{\delta}{G}=\delta.$$
-
-**第三步：选择不引入额外失败。** 阈值的选择规则只依赖校准集，因此 $\hat{\tau}$ 是校准集的可测函数。在“所有候选阈值的上界同时有效”这个事件上，被选中的 $\hat{\tau}$ 必然满足 $R(\hat{\tau})\le U(\hat{\tau})$。
-
-**第四步：合并。** 由上界的定义，$U(\hat{\tau})\le\alpha$ 是选择规则的前提条件。结合第三步，在第一步的事件上必有 $R(g_{\hat{\tau}})\le\alpha$。该事件的概率至少为 $1-\delta$，即式 (19)。
-
-推导中没有用到任何关于分数分布的假设，也没有用到渐近近似。唯一的前提是校准样本与测试样本可交换，以及 Clopper-Pearson 区间在其适用范围内有效。
-
-需要说明推导的边界：交叉拟合使同一批数据既参与校准又参与测试，折与折之间的样本不独立，“可交换”在严格意义上不成立。这一偏差的方向是低估真实条件风险：阈值选择用到了测试折的信息，因此保证了有效性被高估、实测偏离偏乐观。这一偏差在 4.4.1 节的实测中表现为 α=0.45 时有 1 个折的实测风险超过目标值，其余三个水平为 0。δ=0.10 允许的违背折数是 0.5 折，1 折仍然偏高。理论结论与实测偏差的这一差距在 5.1 节与 5.3 节如实讨论。
-
-## 附录 D：数据与代码可用性
-
-两个数据集均为公开数据。MRAG-Bench 发表于 ICLR 2025，arXiv:2410.08182，测试分片从 Hugging Face 数据集仓库获取。Flickr30K 从其官方发布渠道获取，使用官方 test 划分。模型权重 Qwen2.5-VL-3B-Instruct 与 CLIP 两个规模均从 Hugging Face 公开仓库加载。
-
-实验代码、原始视图打分记录（`probe_scores.jsonl`，每行一条查询的 16 个视图答案分布）以及补充实验 E1–E6 的全部脚本与结果，见 https://github.com/data-echo-20/evidence-sufficiency-certification 。同一仓库还提供了第 5 章的完整讨论，正文因篇幅限制压缩为一段。
-
-### 复现性清单
-
-| 项目 | 状态 |
-|------|------|
-| 所有超参数是否已明确列出？ | ✓ 附录 A.4 与 `code/config.py` |
-| 是否报告了多次运行的结果（均值 ± 标准差）？ | ✓ 5 折交叉拟合，报告折间标准差 |
-| 是否使用了公开数据集？ | ✓ MRAG-Bench、Flickr30K |
-| 数据集来源和获取方式是否已说明？ | ✓ 4.1.1 节与附录 D |
-| 硬件环境（CPU/GPU 型号、显存）是否已说明？ | ✓ 4.1.2 节 |
-| 软件框架和版本是否已指定？ | ✓ 4.1.2 节与 `code/requirements.txt` |
-| 随机种子是否已固定？ | ✓ `config.SEED = 0` |
-| 评估指标的定义和计算方式是否已明确？ | ✓ 4.1.3 节与 3.1 节式 (4) |
-| 代码是否将开源并给出链接？ | ✓ https://github.com/data-echo-20/evidence-sufficiency-certification |
+All scripts and raw results are in the `experiments/` directory of this repository. E3, E5 and E6 need no GPU; E1 and E4 need one, taking 30 minutes (3B judge), 2.5 hours (7B judge) and 1.94 hours (7B probe) for the full set.
 
 ---
 
@@ -448,7 +304,7 @@ The sixteen views of a query take about 7.5 s and the twelve used by the method 
 
 ### B.1 Empty results at low risk levels
 
-At α≤0.25 no method can select a feasible threshold on the calibration folds. A fold holds about 1,082 queries, four fifths of the data under 5 folds; certifying α=0.25 requires a very low error rate over many answered samples, whereas the full-answer accuracy is only 0.498, so the Clopper-Pearson upper bound cannot fall below 0.25. Figure 8 keeps these empty rows as a record of insufficient sample size.
+At α≤0.25 no method can select a feasible threshold on the calibration folds. A fold holds about 1,082 queries, four fifths of the data under 5 folds; certifying α=0.25 requires a very low error rate over many answered samples, whereas the full-answer accuracy is only 0.498, so the Clopper-Pearson upper bound cannot fall below 0.25. Fig. 8 keeps these empty rows as a record of insufficient sample size.
 
 ### B.2 Calibration set size
 
@@ -460,9 +316,9 @@ At α=0.40 the five fold thresholds in standardized units are 0.160, 0.057, 0.20
 
 ## Appendix C: Derivation of the union bound
 
-The proof of Eq. (19) proceeds in four steps.
+The proof of Eq. (11) proceeds in four steps.
 
-**Step 1: pointwise validity.** For any fixed τ∈𝒯 the Clopper-Pearson bound U(τ) of Eq. (17) satisfies
+**Step 1: pointwise validity.** For any fixed τ∈𝒯 the Clopper-Pearson bound U(τ) of Eq. (9) satisfies
 
 $$\mathbb{P}\left(R(\tau)\le U(\tau)\right)\ge 1-\frac{\delta}{G},$$
 
@@ -474,7 +330,7 @@ $$\mathbb{P}\left(\exists\,\tau\in\mathcal{T}: R(\tau)>U(\tau)\right)\le\sum_{\t
 
 **Step 3: selection adds no further failure.** The rule reads only the calibration set, so if all upper bounds hold the selected $\hat{\tau}$ satisfies $R(\hat{\tau})\le U(\hat{\tau})$.
 
-**Step 4: combination.** Since $U(\hat{\tau})\le\alpha$ is the precondition of the rule, on the event of Step 1, $R(g_{\hat{\tau}})\le\alpha$ with probability at least $1-\delta$, which is Eq. (19).
+**Step 4: combination.** Since $U(\hat{\tau})\le\alpha$ is the precondition of the rule, on the event of Step 1, $R(g_{\hat{\tau}})\le\alpha$ with probability at least $1-\delta$, which is Eq. (11).
 
 No score-distribution assumption or asymptotic approximation is used. Boundary: cross-fitting reuses the same data for calibration and testing and samples are not independent across folds, so the true conditional risk is underestimated and the guarantee overstated.
 
@@ -489,12 +345,9 @@ Both datasets are public. MRAG-Bench was published at ICLR 2025, arXiv:2410.0818
 | Are all hyperparameters explicitly listed? | ✓ Appendix A.4 and `code/config.py` |
 | Are results of multiple runs reported (mean ± standard deviation)? | ✓ 5-fold cross-fitting, with between-fold standard deviations reported |
 | Are public datasets used? | ✓ MRAG-Bench, Flickr30K |
-| Are the dataset sources and access methods explained? | ✓ Section 4.1.1 and Appendix D |
-| Is the hardware environment (CPU/GPU model, GPU memory) explained? | ✓ Section 4.1.2 |
-| Are the software frameworks and versions specified? | ✓ Section 4.1.2 and `code/requirements.txt` |
+| Are the dataset sources and access methods explained? | ✓ Section 4.1 and Appendix D |
+| Is the hardware environment (CPU/GPU model, GPU memory) explained? | ✓ Section 4.1 and Appendix A.5 |
+| Are the software frameworks and versions specified? | ✓ Section 4.1 and `code/requirements.txt` |
 | Is the random seed fixed? | ✓ `config.SEED = 0` |
-| Are the definitions and computations of the evaluation metrics specified? | ✓ Section 4.1.3 and Eq. (4) in Section 3.1 |
-| Will the code be released with a link? | △ The `code/` directory is currently provided with the paper; the public repository address will be added upon acceptance |
-
----
-
+| Are the definitions and computations of the evaluation metrics specified? | ✓ Eq. (2) in Section 3.1 |
+| Will the code be released with a link? | ✓ https://github.com/data-echo-20/evidence-sufficiency-certification |
