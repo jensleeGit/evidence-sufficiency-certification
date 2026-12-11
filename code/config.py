@@ -30,7 +30,7 @@ DTYPE = 'bfloat16'
 BATCH_VIEWS = 2              # 每次前向并行送入的视图数
 
 # ---------------------------------------------------------------- 数据
-DATA_ROOT = '/home/jens/datasets/mrag'
+DATA_ROOT = os.environ.get('MRAG_DATA_ROOT', 'datasets/mrag')
 SHARD_GLOB = 'test-*-of-000028.parquet'
 PROBE_JSONL = os.path.join(ROOT, 'database/raw/probe_scores.jsonl')
 RESULTS_DIR = os.path.join(ROOT, 'database/results')

@@ -3,6 +3,7 @@
 按 skill 6.8 节的 topconf 风格：纯白底、深墨细边框、左侧窄彩色竖条、
 细深灰 V 形箭头、浅灰虚线分组框。不出现实心色块、白字压色块、粗三角箭头。
 """
+import os
 
 # ---------------------------------------------------------------- 语言层
 import os as _os
@@ -246,7 +247,7 @@ FIGS = [('fig01_framework', fig_framework, 1240, 585),
 
 async def main():
     from playwright.async_api import async_playwright
-    base = '/home/jens/papers/ml_rag/论文/figures'
+    base = os.environ.get('MRAG_FIG', 'figures')
     async with async_playwright() as pw:
         br = await pw.chromium.launch(args=['--no-sandbox', '--font-render-hinting=none'])
         for name, fn, w, h in FIGS:

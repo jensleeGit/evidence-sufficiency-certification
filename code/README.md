@@ -16,7 +16,7 @@ pip install -r requirements.txt
 
 两个数据集均为公开数据，按各自官方渠道获取：
 
-- **MRAG-Bench**：Hugging Face 数据集 `mrag-bench/mrag-bench`，测试分片为 28 个 `test-*-of-000028.parquet`，合计 1353 条。下载后置于 `/home/jens/datasets/mrag/`，或在 `config.py` 中改写 `DATA_ROOT`。每条样本含查询图、问题、四个选项、标注证据图与检索返回的候选图，均为 parquet 内嵌字节。
+- **MRAG-Bench**：Hugging Face 数据集 `mrag-bench/mrag-bench`，测试分片为 28 个 `test-*-of-000028.parquet`，合计 1353 条。下载后置于 `datasets/mrag/`，或通过环境变量 `MRAG_DATA_ROOT` 指定路径。每条样本含查询图、问题、四个选项、标注证据图与检索返回的候选图，均为 parquet 内嵌字节。
 - **Flickr30K**：Hugging Face 数据集 `nlphuji/flickr30k`，取官方 test 划分 1000 张图像，用于 CLIP 检索基线。`clip_retrieval.py` 直接从缓存中的 `flickr30k-images.zip` 流式读取，不落地解压。
 
 ## 运行

@@ -4,6 +4,7 @@
   empty(0), full(5), 5 个留一集, 5 个单元素集
 输出 JSONL，供后续共形风险控制与基线对比使用。
 """
+import os
 import argparse, glob, io, json, os, time
 import pandas as pd
 import torch
@@ -15,7 +16,7 @@ FULL = [0, 1, 2, 3, 4]
 
 
 def load_rows():
-    files = sorted(glob.glob('/home/jens/datasets/mrag/test-*-of-000028.parquet'))
+    files = sorted(glob.glob(os.environ.get('MRAG_DATA_ROOT', 'datasets/mrag') + '/test-*-of-000028.parquet'))
     good = []
     for f in files:
         with open(f, 'rb') as fh:
@@ -39,7 +40,7 @@ def subsets():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--limit', type=int, default=0)
-    ap.add_argument('--out', default='/home/jens/papers/ml_rag/论文/database/raw/probe_scores.jsonl')
+    ap.add_argument('--out', default=os.environ.get('MRAG_RAW_SCORES', 'database/raw/probe_scores.jsonl'))
     args = ap.parse_args()
 
     df = load_rows()

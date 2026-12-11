@@ -3,6 +3,7 @@
 图像特征与文本特征各自 L2 归一化后点积，按 1000 图子集计算 R@1/5/10 与中位排名。
 图像从 HF 缓存里的 flickr30k-images.zip 直接流式读取，不解压到磁盘。
 """
+import os
 import glob, json, os, sys, time, zipfile, io
 os.environ.setdefault('HF_HUB_OFFLINE', '1')
 os.environ.setdefault('TRANSFORMERS_OFFLINE', '1')
@@ -12,14 +13,14 @@ import torch.nn.functional as F
 from PIL import Image
 from transformers import CLIPModel, CLIPProcessor
 
-OUT = '/home/jens/papers/ml_rag/论文/database/results'
+OUT = os.environ.get('MRAG_RES', 'database/results')
 os.makedirs(OUT, exist_ok=True)
 N = 1000
 DEV = 'cuda' if torch.cuda.is_available() else 'cpu'
 
 
 def find_files():
-    base = '/home/jens/.cache/huggingface/hub/datasets--nlphuji--flickr30k/snapshots'
+    base = os.environ.get('FLICKR30K_CACHE', '~/.cache/huggingface/hub/datasets--nlphuji--flickr30k/snapshots')
     snap = sorted(glob.glob(base + '/*/'))[-1]
     ann = os.path.join(snap, 'flickr_annotations_30k.csv')
     zpath = os.path.join(snap, 'flickr30k-images.zip')

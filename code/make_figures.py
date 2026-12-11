@@ -3,6 +3,7 @@
 配色采用低饱和期刊色板，所有图 300 DPI，坐标轴刻度向内，图例置于数据区外。
 不使用普通柱状图展示模型性能。
 """
+import os
 
 # ---------------------------------------------------------------- 语言层
 import os as _os
@@ -23,9 +24,9 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.patches import Rectangle, FancyArrowPatch
 import matplotlib.patheffects as pe
 
-RES = '/home/jens/papers/ml_rag/论文/database/results'
-RAW = '/home/jens/papers/ml_rag/论文/database/raw'
-FIG = '/home/jens/papers/ml_rag/论文/figures'
+RES = os.environ.get('MRAG_RES', 'database/results')
+RAW = os.environ.get('MRAG_RAW', 'database/raw')
+FIG = os.environ.get('MRAG_FIG', 'figures')
 
 C = dict(blue='#4A6FA5', teal='#4F9E93', orange='#CE8B54', purple='#8A7BB5',
          green='#6E9A56', red='#B5554F', gray='#8A9199', ink='#333B47',

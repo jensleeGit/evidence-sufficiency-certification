@@ -13,12 +13,13 @@
   - 测试集上报告：覆盖率、作答子集的实际错误率、以及风险是否超 alpha。
   - 所有方法共用同一份干预数据，差别只在打分函数，因此差异全部来自分数本身。
 """
+import os
 import argparse, json, os
 import numpy as np
 import pandas as pd
 from scipy.stats import beta, mannwhitneyu
 
-OUT = '/home/jens/papers/ml_rag/论文/database/results'
+OUT = os.environ.get('MRAG_RES', 'database/results')
 EPS = 1e-12
 KS = [2, 3, 5]
 
@@ -169,7 +170,7 @@ def auc_of(score, correct):
 # ---------------------------------------------------------------- 主流程
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--scores', default='/home/jens/papers/ml_rag/论文/database/raw/probe_scores.jsonl')
+    ap.add_argument('--scores', default=os.environ.get('MRAG_RAW_SCORES', 'database/raw/probe_scores.jsonl'))
     ap.add_argument('--folds', type=int, default=5)
     ap.add_argument('--seed', type=int, default=0)
     args = ap.parse_args()

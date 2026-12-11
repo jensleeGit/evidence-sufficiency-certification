@@ -6,14 +6,15 @@
 只读：database/raw/probe_scores.jsonl、database/supp/*.jsonl
 只写：database/supp/
 """
+import os
 import json
 import os
 
 import numpy as np
 import pandas as pd
 
-SUPP = '/home/jens/papers/ml_rag/论文/database/supp'
-RAW = '/home/jens/papers/ml_rag/论文/database/raw/probe_scores.jsonl'
+SUPP = os.environ.get('MRAG_SUPP', 'database/supp')
+RAW = os.environ.get('MRAG_RAW_SCORES', 'database/raw/probe_scores.jsonl')
 EPS = 1e-12
 DELTA = 0.10
 GRID = 40

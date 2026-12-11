@@ -13,6 +13,7 @@
   ~/visenv/bin/python database/supp/e1_llm_judge.py --model 3b            # 全量
   ~/visenv/bin/python database/supp/e1_llm_judge.py --model 7b --limit 50 # 小样本
 """
+import os
 import argparse
 import io
 import json
@@ -45,7 +46,7 @@ PROMPT = (
 
 
 def load_rows(limit=0):
-    files = sorted(__import__('glob').glob('/home/jens/datasets/mrag/test-*-of-000028.parquet'))
+    files = sorted(__import__('glob').glob(os.environ.get('MRAG_DATA_ROOT', 'datasets/mrag') + '/test-*-of-000028.parquet'))
     good = []
     for f in files:
         with open(f, 'rb') as fh:
