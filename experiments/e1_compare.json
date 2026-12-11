@@ -1,0 +1,91 @@
+{
+  "experiment": "E1 comparison: risk at matched coverage + cost",
+  "matched_coverage": [
+    {
+      "coverage": 0.1,
+      "judge_risk": 0.2222222222222222,
+      "ours_risk": 0.1703703703703704,
+      "maxp_risk": 0.1703703703703704
+    },
+    {
+      "coverage": 0.2,
+      "judge_risk": 0.3284132841328413,
+      "ours_risk": 0.22509225092250917,
+      "maxp_risk": 0.26199261992619927
+    },
+    {
+      "coverage": 0.3,
+      "judge_risk": 0.3694581280788177,
+      "ours_risk": 0.27586206896551724,
+      "maxp_risk": 0.3078817733990148
+    },
+    {
+      "coverage": 0.35,
+      "judge_risk": 0.38607594936708856,
+      "ours_risk": 0.30590717299578063,
+      "maxp_risk": 0.31645569620253167
+    },
+    {
+      "coverage": 0.4,
+      "judge_risk": 0.4085027726432532,
+      "ours_risk": 0.3234750462107209,
+      "maxp_risk": 0.3382624768946395
+    },
+    {
+      "coverage": 0.45,
+      "judge_risk": 0.4203612479474549,
+      "ours_risk": 0.35467980295566504,
+      "maxp_risk": 0.3563218390804598
+    },
+    {
+      "coverage": 0.5,
+      "judge_risk": 0.4423076923076923,
+      "ours_risk": 0.3698224852071006,
+      "maxp_risk": 0.3772189349112426
+    },
+    {
+      "coverage": 0.6,
+      "judge_risk": 0.4482758620689655,
+      "ours_risk": 0.39778325123152714,
+      "maxp_risk": 0.4150246305418719
+    },
+    {
+      "coverage": 0.7,
+      "judge_risk": 0.46040126715945084,
+      "ours_risk": 0.4255543822597677,
+      "maxp_risk": 0.4403379091869061
+    }
+  ],
+  "cost": {
+    "judge": {
+      "forwards_per_query": 1,
+      "sec_per_query": 1.3294913805773412,
+      "total_sec": 1798.8018379211426,
+      "n": 1353,
+      "total_forwards": 1353
+    },
+    "paper_ours": {
+      "forwards_per_query": 12,
+      "sec_per_query": 7.5,
+      "total_sec": 10147.5,
+      "n": 1353,
+      "total_forwards": 16236,
+      "source": "paper.md §4.4 / 贡献段：每条 7.5 s、全量 2.8 小时"
+    },
+    "maxp": {
+      "forwards_per_query": 1,
+      "sec_per_query": 0.625,
+      "note": "最大概率与论文共用 full 这一次前向，故记为 1 次"
+    }
+  },
+  "env": {
+    "python": "3.12.3",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.19.0",
+    "numpy": "2.2.6",
+    "scipy": "1.18.1",
+    "sklearn": "1.9.1",
+    "gpu": "NVIDIA GeForce RTX 4060 Ti",
+    "gpu_total_gb": 15.6
+  }
+}
