@@ -1,0 +1,284 @@
+{
+  "experiment": "E4: 3B vs 7B on the same first 500 queries",
+  "n": 500,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "alphas": [
+    0.3,
+    0.35,
+    0.4,
+    0.45
+  ],
+  "note": "7B limited to first 500 queries (16 GB VRAM); 3B truncated to the same ids for a fair comparison",
+  "results": {
+    "3b": {
+      "0.30": {
+        "ours": {
+          "cov": 0.0,
+          "cov_sd_between_folds": 0.0,
+          "risk": NaN,
+          "risk_max": NaN,
+          "n_answer": 0,
+          "n_correct": 0
+        },
+        "maxp": {
+          "cov": 0.0016,
+          "cov_sd_between_folds": 0.008,
+          "risk": 0.25,
+          "risk_max": 0.25,
+          "n_answer": 4,
+          "n_correct": 3
+        },
+        "neg_ent": {
+          "cov": 0.0016,
+          "cov_sd_between_folds": 0.008,
+          "risk": 0.25,
+          "risk_max": 0.25,
+          "n_answer": 4,
+          "n_correct": 3
+        },
+        "mcnemar_ours_only": 0,
+        "mcnemar_maxp_only": 3,
+        "mcnemar_p": 0.25
+      },
+      "0.35": {
+        "ours": {
+          "cov": 0.14959999999999998,
+          "cov_sd_between_folds": 0.10273266277090262,
+          "risk": 0.24710879297835822,
+          "risk_max": 0.375,
+          "n_answer": 46,
+          "n_correct": 33
+        },
+        "maxp": {
+          "cov": 0.032,
+          "cov_sd_between_folds": 0.0408248290463863,
+          "risk": 0.14186507936507936,
+          "risk_max": 0.2857142857142857,
+          "n_answer": 22,
+          "n_correct": 19
+        },
+        "neg_ent": {
+          "cov": 0.032,
+          "cov_sd_between_folds": 0.0408248290463863,
+          "risk": 0.14186507936507936,
+          "risk_max": 0.2857142857142857,
+          "n_answer": 22,
+          "n_correct": 19
+        },
+        "mcnemar_ours_only": 27,
+        "mcnemar_maxp_only": 13,
+        "mcnemar_p": 0.03847730828420026
+      },
+      "0.40": {
+        "ours": {
+          "cov": 0.2736,
+          "cov_sd_between_folds": 0.055818157141441595,
+          "risk": 0.2608094711827602,
+          "risk_max": 0.42105263157894735,
+          "n_answer": 139,
+          "n_correct": 100
+        },
+        "maxp": {
+          "cov": 0.0756,
+          "cov_sd_between_folds": 0.07724851670636358,
+          "risk": 0.16246832468606662,
+          "risk_max": 0.42857142857142855,
+          "n_answer": 28,
+          "n_correct": 25
+        },
+        "neg_ent": {
+          "cov": 0.0712,
+          "cov_sd_between_folds": 0.05117942294842071,
+          "risk": 0.19735375735375732,
+          "risk_max": 0.4444444444444444,
+          "n_answer": 40,
+          "n_correct": 31
+        },
+        "mcnemar_ours_only": 75,
+        "mcnemar_maxp_only": 0,
+        "mcnemar_p": 5.293955920339377e-23
+      },
+      "0.45": {
+        "ours": {
+          "cov": 0.4132,
+          "cov_sd_between_folds": 0.055656685731964556,
+          "risk": 0.32671019235867765,
+          "risk_max": 0.4583333333333333,
+          "n_answer": 205,
+          "n_correct": 137
+        },
+        "maxp": {
+          "cov": 0.33480000000000004,
+          "cov_sd_between_folds": 0.08539711158269153,
+          "risk": 0.31888190636561436,
+          "risk_max": 0.4186046511627907,
+          "n_answer": 176,
+          "n_correct": 117
+        },
+        "neg_ent": {
+          "cov": 0.2832,
+          "cov_sd_between_folds": 0.09236341266973629,
+          "risk": 0.3120156538009187,
+          "risk_max": 0.43902439024390244,
+          "n_answer": 140,
+          "n_correct": 92
+        },
+        "mcnemar_ours_only": 34,
+        "mcnemar_maxp_only": 14,
+        "mcnemar_p": 0.00551520148550111
+      }
+    },
+    "7b": {
+      "0.30": {
+        "ours": {
+          "cov": 0.2088,
+          "cov_sd_between_folds": 0.07501777567128118,
+          "risk": 0.17984452296238573,
+          "risk_max": 0.32142857142857145,
+          "n_answer": 108,
+          "n_correct": 87
+        },
+        "maxp": {
+          "cov": 0.18400000000000002,
+          "cov_sd_between_folds": 0.050744457825461095,
+          "risk": 0.16004058929382267,
+          "risk_max": 0.36,
+          "n_answer": 84,
+          "n_correct": 71
+        },
+        "neg_ent": {
+          "cov": 0.21600000000000003,
+          "cov_sd_between_folds": 0.04949747468305833,
+          "risk": 0.17045671056485953,
+          "risk_max": 0.37037037037037035,
+          "n_answer": 108,
+          "n_correct": 88
+        },
+        "mcnemar_ours_only": 20,
+        "mcnemar_maxp_only": 4,
+        "mcnemar_p": 0.001543879508972168
+      },
+      "0.35": {
+        "ours": {
+          "cov": 0.3332,
+          "cov_sd_between_folds": 0.054978783786717826,
+          "risk": 0.22058045302617732,
+          "risk_max": 0.4,
+          "n_answer": 172,
+          "n_correct": 132
+        },
+        "maxp": {
+          "cov": 0.2936,
+          "cov_sd_between_folds": 0.04973932046178355,
+          "risk": 0.22963041812237608,
+          "risk_max": 0.47058823529411764,
+          "n_answer": 144,
+          "n_correct": 111
+        },
+        "neg_ent": {
+          "cov": 0.314,
+          "cov_sd_between_folds": 0.04769696007084728,
+          "risk": 0.22166439624193518,
+          "risk_max": 0.42857142857142855,
+          "n_answer": 159,
+          "n_correct": 124
+        },
+        "mcnemar_ours_only": 31,
+        "mcnemar_maxp_only": 10,
+        "mcnemar_p": 0.0014504910141113214
+      },
+      "0.40": {
+        "ours": {
+          "cov": 0.42119999999999996,
+          "cov_sd_between_folds": 0.058403767001795365,
+          "risk": 0.28226485078920815,
+          "risk_max": 0.48214285714285715,
+          "n_answer": 209,
+          "n_correct": 150
+        },
+        "maxp": {
+          "cov": 0.4156,
+          "cov_sd_between_folds": 0.06795096271086476,
+          "risk": 0.28788957791136327,
+          "risk_max": 0.43478260869565216,
+          "n_answer": 212,
+          "n_correct": 150
+        },
+        "neg_ent": {
+          "cov": 0.3892,
+          "cov_sd_between_folds": 0.05243408560596183,
+          "risk": 0.27614804591906933,
+          "risk_max": 0.4222222222222222,
+          "n_answer": 193,
+          "n_correct": 142
+        },
+        "mcnemar_ours_only": 14,
+        "mcnemar_maxp_only": 14,
+        "mcnemar_p": 1.0
+      },
+      "0.45": {
+        "ours": {
+          "cov": 0.58,
+          "cov_sd_between_folds": 0.06020797289396147,
+          "risk": 0.35728090584594463,
+          "risk_max": 0.5238095238095238,
+          "n_answer": 285,
+          "n_correct": 181
+        },
+        "maxp": {
+          "cov": 0.508,
+          "cov_sd_between_folds": 0.05385164807134505,
+          "risk": 0.3363228514042403,
+          "risk_max": 0.4909090909090909,
+          "n_answer": 258,
+          "n_correct": 170
+        },
+        "neg_ent": {
+          "cov": 0.5304000000000001,
+          "cov_sd_between_folds": 0.04970580113695651,
+          "risk": 0.3416939292984286,
+          "risk_max": 0.4528301886792453,
+          "n_answer": 265,
+          "n_correct": 175
+        },
+        "mcnemar_ours_only": 21,
+        "mcnemar_maxp_only": 10,
+        "mcnemar_p": 0.07075554598122835
+      }
+    }
+  },
+  "auc": {
+    "3b": {
+      "ours": 0.716277874172611,
+      "maxp": 0.6826601760812288,
+      "neg_ent": 0.6842185592185592,
+      "mu": 0.6695745774693143,
+      "agr": 0.6947496947496947,
+      "acc": 0.468
+    },
+    "7b": {
+      "ours": 0.7577091101118562,
+      "maxp": 0.7227280728424893,
+      "neg_ent": 0.7213678769742843,
+      "mu": 0.7375462066537581,
+      "agr": 0.7043414251652238,
+      "acc": 0.494
+    }
+  },
+  "env": {
+    "python": "3.12.3",
+    "torch": "2.15.0+cu132",
+    "transformers": "5.23.0",
+    "numpy": "2.2.6",
+    "scipy": "1.18.1",
+    "sklearn": "1.9.1",
+    "gpu": "NVIDIA GeForce RTX 4060 Ti",
+    "gpu_total_gb": 15.6
+  }
+}
