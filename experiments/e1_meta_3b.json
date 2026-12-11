@@ -1,0 +1,22 @@
+{
+  "model": "3b",
+  "mid": "Qwen/Qwen2.5-VL-3B-Instruct",
+  "n": 1353,
+  "total_sec": 1798.8018379211426,
+  "sec_per_query": 1.3294913805773412,
+  "load_sec": 2.2082107067108154,
+  "gpu_peak_gb": 7.804137229919434,
+  "max_pixels": 200704,
+  "forwards_per_query": 1,
+  "out": "/home/jens/papers/ml_rag/论文/database/supp/e1_llm_judge_3b.jsonl",
+  "env": {
+    "python": "3.12.3",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.19.0",
+    "numpy": "2.2.6",
+    "scipy": "1.18.1",
+    "sklearn": "1.9.1",
+    "gpu": "NVIDIA GeForce RTX 4060 Ti",
+    "gpu_total_gb": 15.6
+  }
+}
