@@ -1,0 +1,138 @@
+{
+  "env": {
+    "python": "3.12.3",
+    "torch": "2.15.0+cu132",
+    "transformers": "5.23.0",
+    "numpy": "2.2.6",
+    "scipy": "1.18.1",
+    "sklearn": "1.9.1",
+    "gpu": "NVIDIA GeForce RTX 4060 Ti",
+    "gpu_total_gb": 15.6
+  },
+  "alpha": 0.4,
+  "jitter_levels": {
+    "sigma/10": {
+      "ours": {
+        "name": "equal mu+gamma",
+        "cov_mean": 0.39659477928112613,
+        "cov_std_over_reps": 0.010328509758586122
+      },
+      "mu2": {
+        "name": "mu:gamma=2:1",
+        "cov_mean": 0.39740440071067373,
+        "cov_std_over_reps": 0.009651735532048924
+      },
+      "agr2": {
+        "name": "mu:gamma=1:2",
+        "cov_mean": 0.37512682793494606,
+        "cov_std_over_reps": 0.01607009809372733
+      },
+      "mu_only": {
+        "name": "mu only",
+        "cov_mean": 0.34959956266229325,
+        "cov_std_over_reps": 0.0
+      },
+      "agr_only": {
+        "name": "gamma only",
+        "cov_mean": 0.22331515648489816,
+        "cov_std_over_reps": 0.037087343490905464
+      }
+    },
+    "sigma/5": {
+      "ours": {
+        "name": "equal mu+gamma",
+        "cov_mean": 0.38063017630176305,
+        "cov_std_over_reps": 0.014144644802286367
+      },
+      "mu2": {
+        "name": "mu:gamma=2:1",
+        "cov_mean": 0.3920405904059041,
+        "cov_std_over_reps": 0.012679453361517018
+      },
+      "agr2": {
+        "name": "mu:gamma=1:2",
+        "cov_mean": 0.3526288096214295,
+        "cov_std_over_reps": 0.023478159003906495
+      },
+      "mu_only": {
+        "name": "mu only",
+        "cov_mean": 0.34959956266229325,
+        "cov_std_over_reps": 0.0
+      },
+      "agr_only": {
+        "name": "gamma only",
+        "cov_mean": 0.07730941642749761,
+        "cov_std_over_reps": 0.04225319222755433
+      }
+    },
+    "sigma/2": {
+      "ours": {
+        "name": "equal mu+gamma",
+        "cov_mean": 0.3132520158534919,
+        "cov_std_over_reps": 0.02169337714132557
+      },
+      "mu2": {
+        "name": "mu:gamma=2:1",
+        "cov_mean": 0.36277969113024466,
+        "cov_std_over_reps": 0.01492429117720326
+      },
+      "agr2": {
+        "name": "mu:gamma=1:2",
+        "cov_mean": 0.17417056170561707,
+        "cov_std_over_reps": 0.03799860775621384
+      },
+      "mu_only": {
+        "name": "mu only",
+        "cov_mean": 0.34959956266229325,
+        "cov_std_over_reps": 0.0
+      },
+      "agr_only": {
+        "name": "gamma only",
+        "cov_mean": 0.0012177121771217712,
+        "cov_std_over_reps": 0.0030093602699043957
+      }
+    }
+  },
+  "schemes": {
+    "ours": {
+      "name": "equal mu+gamma",
+      "cov_mean": 0.3998551318846522,
+      "cov_std": 0.030938256770919836,
+      "risk_mean": 0.32577021892057545,
+      "ties_cal_mean": 0.0,
+      "n_answer_mean": 108.2
+    },
+    "mu2": {
+      "name": "mu:gamma=2:1",
+      "cov_mean": 0.3961541615416154,
+      "cov_std": 0.0360062931194583,
+      "risk_mean": 0.32208289250137334,
+      "ties_cal_mean": 0.0,
+      "n_answer_mean": 107.2
+    },
+    "agr2": {
+      "name": "mu:gamma=1:2",
+      "cov_mean": 0.379179991799918,
+      "cov_std": 0.02575494725367981,
+      "risk_mean": 0.32953712953712955,
+      "ties_cal_mean": 0.0,
+      "n_answer_mean": 102.6
+    },
+    "mu_only": {
+      "name": "mu only",
+      "cov_mean": 0.34959956266229325,
+      "cov_std": 0.052212977417931024,
+      "risk_mean": 0.33394683179290274,
+      "ties_cal_mean": 0.0,
+      "n_answer_mean": 94.6
+    },
+    "agr_only": {
+      "name": "gamma only",
+      "cov_mean": 0.3495940959409594,
+      "cov_std": 0.02342563511610168,
+      "risk_mean": 0.3370666536958672,
+      "ties_cal_mean": 155.0,
+      "n_answer_mean": 94.6
+    }
+  }
+}
